@@ -79,11 +79,32 @@ docker compose -f docker-compose.mysql.yml up -d
 
 ```
 .
+├── Containerfile             # Custom Directus image
 ├── docker-compose.yml        # PostgreSQL configuration
 ├── docker-compose.mysql.yml  # MySQL configuration
 ├── env.example               # Environment template
 ├── uploads/                  # File uploads (persistent)
 └── extensions/               # Directus extensions
+```
+
+## Customizing Directus
+
+The `Containerfile` allows you to customize the Directus image:
+
+```dockerfile
+FROM directus/directus:11
+
+# Add custom extensions
+COPY ./custom-extensions /directus/extensions
+
+# Install additional npm packages
+RUN pnpm install some-package
+```
+
+Rebuild after changes:
+```bash
+docker compose build directus
+docker compose up -d
 ```
 
 ## Common Commands
