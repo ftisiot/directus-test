@@ -1,0 +1,64 @@
+services:
+  database:
+    image: mysql:8
+    volumes:
+      - directus_data:/var/lib/mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpassword}
+      MYSQL_USER: directus
+      MYSQL_PASSWORD: ${DB_PASSWORD:-directus}
+      MYSQL_DATABASE: directus
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "directus", "-p${DB_PASSWORD:-directus}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  cache:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  directus:
+    image: directus/directus:11
+    ports:
+      - "8055:8055"
+    volumes:
+      - ./uploads:/directus/uploads
+      - ./extensions:/directus/extensions
+    depends_on:
+      database:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+    environment:
+      SECRET: ${SECRET:-replace-with-secure-random-value}
+
+      DB_CLIENT: mysql
+      DB_HOST: database
+      DB_PORT: 3306
+      DB_DATABASE: directus
+      DB_USER: directus
+      DB_PASSWORD: ${DB_PASSWORD:-directus}
+
+      CACHE_ENABLED: "true"
+      CACHE_AUTO_PURGE: "true"
+      CACHE_STORE: redis
+      REDIS: redis://cache:6379
+
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin}
+
+      WEBSOCKETS_ENABLED: "true"
+
+      # Public URL (change this to your domain in production)
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8055}
+    restart: unless-stopped
+
+volumes:
+  directus_data:
